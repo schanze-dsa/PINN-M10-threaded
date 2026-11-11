@@ -1,0 +1,12 @@
+{
+  "origin": "https://github.com/haasad/PyPardiso/tree/v0.4.6",
+  "version": "0.4.6",
+  "binary_downloaded": false,
+  "existing_MKL_used": true,
+  "files": {
+    "LICENSE.txt": "301815c8fe484b7e3938e53a5c809eee5e676d9658eaeb593f49b8c4654c3343",
+    "pardiso_wrapper.py": "5d4b769bab8ac7c495daf5091a7b3d398201cdf1b2143fb071154550a10d50db",
+    "scipy_aliases.py": "0201b7b180edf6486e19da05600c8de66104f5c57c0cb30e9157891ba0ebac15",
+    "__init__.py": "222b09d931420299b871e8ba8b038b418d859c30b777b5a536de3bc382f0c359"
+  }
+}

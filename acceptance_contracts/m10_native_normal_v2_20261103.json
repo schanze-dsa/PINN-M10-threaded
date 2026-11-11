@@ -1,0 +1,32 @@
+{
+  "contract_version": "m10-native-normal-v2-2026-11-03",
+  "authorization": "User explicitly selected keep original ANSYS settings and reconfirm M10 native-compliance acceptance",
+  "pairs": {
+    "5": {
+      "tolerance_mm": 0.07491353899240494,
+      "unreported_zero_slots": 0
+    },
+    "7": {
+      "tolerance_mm": 0.01892624236643314,
+      "unreported_zero_slots": 640
+    },
+    "9": {
+      "tolerance_mm": 0.07497736066579819,
+      "unreported_zero_slots": 640
+    },
+    "11": {
+      "tolerance_mm": 0.02521384879946709,
+      "unreported_zero_slots": 0
+    }
+  },
+  "reference_fields_used": false,
+  "original_model_modified": false,
+  "axis_hub_contract_unchanged": true,
+  "current_candidate_verified": false,
+  "original_model_input_sha256": "9b826c0c897d52054d1df8571dac8a8b2a67015bec1894f70933efda1cf7d91b",
+  "definition_sha256": "ae4ade98b39960f43229e3d4276de8d9232e349a2403f113fdc52e9e4bf78f50",
+  "evidence_path": "native_tolerance_read_20261103_01/summary.json",
+  "evidence_sha256": "457d5f5b48d0b6975af12d831dee8f7c9d81dccf46e67e0de49a6d08fbb99131",
+  "native_primitive_candidate_sha256": "0d5b397bce9517de93374a6ec5df6f324ebed28e4310a17c7aef56bdf93ae6c4",
+  "scope": "Original program control allowance, not pressure/traction/displacement labels or a current native acceptance certificate"
+}
