@@ -1,52 +1,31 @@
-# M10 带螺纹接触 PINN
+# M10 三维螺纹接触 PINN
 
-四体 M10 螺栓拧紧算例，包含螺纹接触对 11。当前方法以网络预测界面法向和切向牵引，通过当前构形的体响应算子恢复位移，按原始接触律、平衡及历史状态做验收。仓库同时保留可独立启动的首步 PINN 基线，用于从模型几何和边界输入复现实验起点。
+主入口是 [m10.py](m10.py)。本仓库保留 UPDATE66 的多尺度界面力 PINN 训练、接触修正、四体 Newton 续算和全节点独立复算。内部数值实现集中在 `solver/`。
 
-## 环境
+## 当前实测结果
 
-在 Windows 64 位、Python 3.8.20 下验证。安装 Python 依赖后，可运行以下单测。当前构形算子另外需要 Intel MKL PARDISO 运行库。若 MKL 未在环境路径中，设置 `PYPARDISO_MKL_RT` 指向本机的 MKL 运行库。仓库包含 PyPardiso 0.4.6 的 Python 封装及其许可证。
+| 工况和候选 | 独立复算的最大逐体平衡残差 | 加载步验收 |
+|---|---:|---|
+| 0.03° 的 PAIR7_EVENT_REPAIR 候选 | 0.82464% | 原生接触与历史等价性待通过 |
+| 从 0° 父状态独立求解 0.003°，第27轮 | 6.80038%（体2） | 逐体门槛为1%，正式接受0步 |
+
+这两行属于不同的加载路径。0.003° 分支复用冻结的5401个网络参数，通过当前接触本构计算力，更新位移并复算四体平衡。上述结果截至2026年12月1日第27轮独立报告；15° 的 PINN 加载结果待完成。
+
+## 运行已验证分支
+
+使用 Windows 64 位、Python 3.8、原求解环境的 MKL PARDISO 和依赖。若 MKL 未在搜索路径中，设置 `PYPARDISO_MKL_RT`。训练仅使用物理输入及残差。
 
 ```powershell
 python -m pip install -r requirements.txt
-$env:CUDA_VISIBLE_DEVICES = '-1'
-python -m unittest discover -p 'test_*.py'
-```
-
-## 从原始输入启动首步基线
-
-准备同一 M10 算例的 `ds.dat`、初始化控制日志 `solve.out` 和弱弹簧导出表 `boundary_verification/weak_springs.csv`。弹簧表可用 `prepare_boundary_export.py` 生成的 MAPDL 命令从原始输入数据库导出。下面的训练只使用网格、载荷、约束、材料及接触设置。
-
-```powershell
-$env:M10_ANSYS_MECH_DIR = 'D:/path/to/ANSYS/MECH'
-python extract_reference.py
-python extract_boundary_inputs.py
-python prepare_training.py
-python train_first_increment.py --angle-deg 0.03 --output artifacts/baseline_003
-```
-
-已有 `model_inputs/` 与 `training_inputs/` 时，可直接运行最后一条命令。首步基线采用初始接触配对，适合验证输入和 PINN 残差流程。
-
-## 当前构形算子与完整加载入口
-
-### UPDATE66 三维螺栓首增量续算
-
-`retry_update66_spin_path_20261117.py` 从同一加载角的已复算候选恢复，冻结 5401 个 PINN 参数，在四体 Newton 迭代中更新接触几何、法向压力和摩擦返回映射。支撑增减事件会触发历史核验和重新线性化。`continue_spin_cached.py` 在相同构形的线搜索中复用接触几何积分。两者都依赖原模型输入、0° 父状态和已有本地检查点。0.003° 候选需要逐体平衡及原生接触和历史验收才能提交。
-
-```powershell
-python continue_spin_cached.py --help
-python -m unittest test_spin_geometry_cache test_update66_spin_batch_events test_update66_spin_event_progress test_update66_spin_support_event
-```
-
-- `train_joint_current_increment_20261102.py` 和 `solve_current_m10_increment.py` 实现当前构形下的界面训练。
-- `build_increment_operator.py` 构建当前构形算子，`increment_physical_replay.py` 独立复算候选场。
-- `run_same_load_outer_20261110.py` 续算现有 0.03° 首步。它依赖原模型输入、已复算的种子、已有算子和续训记录。
-- `run_m10_full_experiment.py` 接管已完成且有独立复算的首步作业。每个加载步通过验收后才会推进，终点为 15°。
-
-将已有数值工件放在本地，通过 `M10_DATA_ROOT` 指定原算子数据目录。算例输入和证据文件按源码中的相对目录放在仓库旁的对应位置。续训会核对检查点、状态、原始输入和源码快照，归档中的绝对路径需要能在运行机器上访问。可先用 `--help` 检查入口参数。
-
-```powershell
 $env:M10_DATA_ROOT = 'D:/path/to/interface_operator_20261029'
-python run_m10_full_experiment.py --help
+python m10.py --help
+python m10.py train --prepare-only
 ```
 
-当前首步仍在求解，15° 完整实验待通过接触力、耗散和跨步历史等独立验收。网格和 FEM 输出、权重、检查点、矩阵缓存与日志均由本地输入和作业目录管理。`SOURCE_MANIFEST.json` 记录原始源码与发行副本的哈希。
+| 命令 | 用途与所需输入 |
+|---|---|
+| `python m10.py train` | 从训练器指定的多尺度检查点续训。UPDATE66 是这一训练分支保存的第66次更新。|
+| `python m10.py repair SOURCE AUDIT NEW_OUTPUT` | 用对应的同角度来源目录和审计目录执行0.03°第7对粘滑事件修正。|
+| `python m10.py solve CHECKPOINT NEW_OUTPUT` | 从一个经过独立全节点复算的0.003°续算目录继续，保留一次常规 Newton 更新的预算，并输出独立复算报告。|
+
+这三个命令分别接管各自的本地物理工件。运行需要原模型网格、边界、接触采样、0°父状态、矩阵及对应阶段的检查点。公共仓库提供源码。这些大型输入另行保管。将代码按项目相对路径读取的输入放在 `solver/` 下，例如 `solver/model_inputs/`；将算子和作业工件放在 `M10_DATA_ROOT` 下。原始快照中的文件哈希和绝对路径须与运行环境匹配。每次续算使用新的输出目录。
