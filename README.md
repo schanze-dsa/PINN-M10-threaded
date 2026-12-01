@@ -28,6 +28,15 @@ python train_first_increment.py --angle-deg 0.03 --output artifacts/baseline_003
 
 ## 当前构形算子与完整加载入口
 
+### UPDATE66 三维螺栓首增量续算
+
+`retry_update66_spin_path_20261117.py` 从同一加载角的已复算候选恢复，冻结 5401 个 PINN 参数，在四体 Newton 迭代中更新接触几何、法向压力和摩擦返回映射。支撑增减事件会触发历史核验和重新线性化。`continue_spin_cached.py` 在相同构形的线搜索中复用接触几何积分。两者都依赖原模型输入、0° 父状态和已有本地检查点。0.003° 候选需要逐体平衡及原生接触和历史验收才能提交。
+
+```powershell
+python continue_spin_cached.py --help
+python -m unittest test_spin_geometry_cache test_update66_spin_batch_events test_update66_spin_event_progress test_update66_spin_support_event
+```
+
 - `train_joint_current_increment_20261102.py` 和 `solve_current_m10_increment.py` 实现当前构形下的界面训练。
 - `build_increment_operator.py` 构建当前构形算子，`increment_physical_replay.py` 独立复算候选场。
 - `run_same_load_outer_20261110.py` 续算现有 0.03° 首步。它依赖原模型输入、已复算的种子、已有算子和续训记录。

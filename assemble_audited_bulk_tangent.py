@@ -8,7 +8,7 @@ from increment_configuration import increment_metadata,require_increment_identit
 from audited_increment_identity import audited_increment_metadata
 
 
-def assemble_element_chunks(connectivity,node_count,chunks):
+def assemble_element_chunks(connectivity,node_count,chunks,conversion=None):
     conn=np.asarray(connectivity);force=np.zeros((node_count,3));rows=[];cols=[];values=[];done=0
     if conn.ndim!=2 or conn.shape[1]!=8 or conn.dtype.kind not in 'iu' or np.any(conn<0) or np.any(conn>=node_count):raise ValueError('Original eight-node topology required')
     for first,last,a in chunks:
@@ -19,7 +19,11 @@ def assemble_element_chunks(connectivity,node_count,chunks):
         dof=(3*conn[first:last,:,None]+np.arange(3)).reshape(-1,24)
         rows.append(np.repeat(dof,24,axis=1).ravel());cols.append(np.tile(dof,(1,24)).ravel());values.append(K.ravel());done=last
     if done!=len(conn):raise ValueError('Not all actual material elements were assembled')
-    K=sparse.coo_matrix((np.concatenate(values),(np.concatenate(rows),np.concatenate(cols))),shape=(3*node_count,3*node_count)).tocsr()
+    if conversion is not None:conversion('coo_start', None)
+    coo=sparse.coo_matrix((np.concatenate(values),(np.concatenate(rows),np.concatenate(cols))),shape=(3*node_count,3*node_count))
+    if conversion is not None:conversion('csr_start', coo)
+    K=coo.tocsr()
+    if conversion is not None:conversion('csr_complete', K)
     return K,force
 
 
